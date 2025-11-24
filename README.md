@@ -39,24 +39,32 @@ scrapper/
 
 ### 1. **Web Scraper** (`src/scraper.py`)
 
-**Purpose**: Extracts dictionary data from the AngularJS-based runyorodictionary.com website.
+**Purpose**: Extracts dictionary data from the AngularJS-based runyorodictionary.com website in both directions.
 
 **How it works**:
 
 - Uses Playwright to launch a headless browser
+- Supports two scraping modes:
+  - **English-to-Runyoro**: Scrapes the root page, intercepts `EnglishA-Z.json` files
+  - **Runyoro-to-English**: Scrapes the runyoro.html page, intercepts `RunyoroA-Z.json` files
 - Intercepts AJAX network requests when letter buttons (A-Z) are clicked
 - Captures JSON responses containing dictionary entries
 - Extracts: English terms, Runyoro terms, Swahili terms, examples, audio paths, image paths
-- Saves raw data to `data/raw/angular_dump.json`
+- Saves raw data to:
+  - `data/raw/english_to_runyoro.json` (English→Runyoro)
+  - `data/raw/runyoro_to_english.json` (Runyoro→English)
 
 **Key Features**:
 
+- **Bidirectional scraping**: Supports both English-to-Runyoro and Runyoro-to-English
+- **Mode selection**: Command-line arguments to choose which mode(s) to run
 - Network request interception for dynamic content
 - Handles AngularJS rendering delays
 - Processes all 26 letters (A-Z) automatically
 - UTF-8 encoding for special characters
+- Unified data structure for both modes
 
-**Output**: ~2,000+ dictionary entries in JSON format
+**Output**: ~2,000+ dictionary entries per mode in JSON format
 
 ### 2. **Data Polisher** (`src/polisher.py`)
 
@@ -174,18 +182,38 @@ scrapper/
 
 ### Step 1: Scrape the Dictionary
 
+The scraper now supports both English-to-Runyoro and Runyoro-to-English modes.
+
+**Scrape both dictionaries (default)**:
+
 ```bash
 python src/scraper.py
+# or explicitly
+python src/scraper.py --mode both
+```
+
+**Scrape only English-to-Runyoro**:
+
+```bash
+python src/scraper.py --mode english
+```
+
+**Scrape only Runyoro-to-English**:
+
+```bash
+python src/scraper.py --mode runyoro
 ```
 
 **What it does**:
 
-- Navigates to runyorodictionary.com
+- Navigates to runyorodictionary.com (and/or runyorodictionary.com/runyoro.html)
 - Clicks each letter button (A-Z)
 - Intercepts and captures JSON responses
-- Saves raw data to `data/raw/angular_dump.json`
+- Saves raw data to:
+  - `data/raw/english_to_runyoro.json` (English→Runyoro mode)
+  - `data/raw/runyoro_to_english.json` (Runyoro→English mode)
 
-**Expected output**: ~2,000+ entries
+**Expected output**: ~2,000+ entries per mode
 
 ### Step 2: Polish the Data (Optional but Recommended)
 
@@ -219,19 +247,22 @@ python src/audio_downloader.py
 ## 📊 Data Flow
 
 ```
-runyorodictionary.com
-        ↓
-   [scraper.py]
-        ↓
-data/raw/angular_dump.json
-        ↓
-   [polisher.py + AI]
-        ↓
-data/processed/polished_dictionary.json
-        ↓
-   [audio_downloader.py]
-        ↓
-data/raw/dictionary_with_audio.json + data/audio/*.mp3
+runyorodictionary.com/              runyorodictionary.com/runyoro.html
+  (English→Runyoro)                    (Runyoro→English)
+         ↓                                      ↓
+    [scraper.py --mode english]        [scraper.py --mode runyoro]
+         ↓                                      ↓
+data/raw/english_to_runyoro.json    data/raw/runyoro_to_english.json
+         ↓                                      ↓
+         └──────────────────┬───────────────────┘
+                            ↓
+                   [polisher.py + AI]
+                            ↓
+            data/processed/polished_dictionary.json
+                            ↓
+                   [audio_downloader.py]
+                            ↓
+    data/raw/dictionary_with_audio.json + data/audio/*.mp3
 ```
 
 ## 🔧 Dependencies
